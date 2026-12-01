@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { auth } from '@/auth'
+import { logSmsEvent } from '@/lib/sms'
 
 export async function GET(req: NextRequest) {
   try {
@@ -45,7 +47,7 @@ export async function POST(req: NextRequest) {
     const {
       farmingEntityName, firstName, lastName, email, phone, company, title,
       address, city, state, zip, notes, status, contactType,
-      riceList, cornList, soybeanList,
+      riceList, cornList, soybeanList, smsOptIn,
       riceRoughExport, riceRoughDomestic, soybeansDomestic, soybeansExport, cornDomestic, cornExport,
       riceAcres, cornAcres, soybeanAcres, riceEstYield, cornEstYield, soybeanEstYield,
     } = body
@@ -62,6 +64,9 @@ export async function POST(req: NextRequest) {
         status: status ?? 'LEAD',
         contactType: contactType ?? 'ORIGINATION',
         riceList: riceList ?? false, cornList: cornList ?? false, soybeanList: soybeanList ?? false,
+        ...(smsOptIn && phone
+          ? { smsOptIn: true, smsOptInAt: new Date(), smsOptInSource: 'STAFF' }
+          : {}),
         riceRoughExport: riceRoughExport ?? false, riceRoughDomestic: riceRoughDomestic ?? false,
         soybeansDomestic: soybeansDomestic ?? false, soybeansExport: soybeansExport ?? false,
         cornDomestic: cornDomestic ?? false, cornExport: cornExport ?? false,
@@ -73,6 +78,13 @@ export async function POST(req: NextRequest) {
         soybeanEstYield: soybeanEstYield ? parseFloat(soybeanEstYield) : null,
       },
     })
+    if (contact.smsOptIn && contact.phone) {
+      const session = await auth()
+      await logSmsEvent({
+        phone: contact.phone, action: 'OPT_IN', source: 'STAFF', contactId: contact.id,
+        body: `Added by ${session?.user?.name ?? 'staff'} in the CRM`,
+      })
+    }
     return NextResponse.json(contact, { status: 201 })
   } catch (err) {
     console.error(err)

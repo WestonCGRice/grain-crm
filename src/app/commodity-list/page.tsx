@@ -30,12 +30,14 @@ const TABS: { key: Tab; label: string; color: string }[] = [
 ]
 
 const COMMODITY_OPTIONS = [
+  { value: 'ALL', label: 'All text subscribers' },
   { value: 'RICE', label: 'Rice' },
   { value: 'CORN', label: 'Corn' },
   { value: 'SOYBEANS', label: 'Soybeans' },
 ]
 
 const COMMODITY_COLORS: Record<string, string> = {
+  ALL: '#1d2c3f',
   RICE: '#0891b2',
   CORN: '#d97706',
   SOYBEANS: '#65a30d',
@@ -81,7 +83,7 @@ export default function CommodityListPage() {
   const [loading, setLoading] = useState(true)
 
   // Compose state
-  const [msgCommodity, setMsgCommodity] = useState('RICE')
+  const [msgCommodity, setMsgCommodity] = useState('ALL')
   const [msgText, setMsgText] = useState('')
   const [sending, setSending] = useState(false)
   const [sendResult, setSendResult] = useState<{ ok: boolean; text: string } | null>(null)
@@ -176,8 +178,8 @@ export default function CommodityListPage() {
             </div>
             <form onSubmit={handleSend} className="space-y-3">
               <div className="flex gap-3 items-end">
-                <div className="w-40">
-                  <label className="form-label">Commodity</label>
+                <div className="w-48">
+                  <label className="form-label">Send to</label>
                   <select
                     className="form-input"
                     value={msgCommodity}
@@ -210,7 +212,7 @@ export default function CommodityListPage() {
                 </button>
               </div>
               <p className="text-xs text-gray-400">
-                Sent from "The Merchandising Team at Central Grain" · Only contacts with SMS opt-in enabled and a phone number will receive the message.
+                Sent from "The Merchandising Team at Central Grain", with "Reply STOP to opt out." added at the end · Only subscribed contacts receive it. See who&apos;s subscribed on the Text Subscribers page.
               </p>
               {sendResult && (
                 <div className={`text-xs px-3 py-2 rounded-md ${sendResult.ok ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
@@ -311,7 +313,7 @@ export default function CommodityListPage() {
                         className="text-xs font-semibold px-2 py-0.5 rounded-full text-white"
                         style={{ background: COMMODITY_COLORS[m.commodity] ?? '#6b7280' }}
                       >
-                        {m.commodity.charAt(0) + m.commodity.slice(1).toLowerCase()}
+                        {m.commodity === 'ALL' ? 'All subscribers' : m.commodity.charAt(0) + m.commodity.slice(1).toLowerCase()}
                       </span>
                       <span className="text-xs text-gray-400">{relativeTime(m.sentAt)}</span>
                     </div>

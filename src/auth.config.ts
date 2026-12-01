@@ -25,6 +25,10 @@ export const authConfig = {
       // Always allow NextAuth's own API routes and our custom auth endpoints
       if (pathname.startsWith('/api/auth')) return true
 
+      // Public text-program endpoints: Twilio's webhook (verified by Twilio's
+      // signature) and the website sign-up form
+      if (pathname === '/api/twilio/inbound' || pathname === '/api/sms-signup') return true
+
       // Login page: redirect logged-in users away, allow others
       if (pathname === '/login') {
         if (isLoggedIn) return Response.redirect(new URL('/', nextUrl))

@@ -246,15 +246,21 @@ export default function ContactForm({ initial, contactType: propContactType, onC
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.smsOptIn}
-                  onChange={() => toggle('smsOptIn')}
-                  className="w-4 h-4 rounded accent-green-600"
-                />
-                <span className="text-sm text-gray-700">Receive SMS Messages</span>
-              </label>
+              <div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.smsOptIn}
+                    onChange={() => toggle('smsOptIn')}
+                    className="w-4 h-4 rounded accent-green-600"
+                  />
+                  <span className="text-sm text-gray-700">Receive cash grain offer texts</span>
+                </label>
+                <p className="text-xs text-gray-400 mt-1 ml-6">
+                  Only check this if the farmer gave written consent (signed form, email or text). The easiest way is
+                  to have them text GRAIN to (501) 961-4407, which records it automatically.
+                </p>
+              </div>
 
               <div>
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Acres</p>
