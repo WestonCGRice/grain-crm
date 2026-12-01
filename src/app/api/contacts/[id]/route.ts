@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { auth } from '@/auth'
+import { logSmsEvent } from '@/lib/sms'
 
 export async function GET(
   _req: NextRequest,
@@ -42,6 +44,31 @@ export async function PUT(
       riceAcres, cornAcres, soybeanAcres, riceEstYield, cornEstYield, soybeanEstYield,
     } = body
 
+    // Text-program consent. Staff can turn texts on only for a contact who
+    // hasn't opted out: someone who texted STOP must re-join themselves by
+    // texting GRAIN or START. Every change is logged as proof of consent.
+    const before = await prisma.contact.findUnique({
+      where: { id },
+      select: { smsOptIn: true, smsOptOutAt: true, phone: true },
+    })
+    if (!before) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    const wantsSms = smsOptIn ?? false
+    let smsData: { smsOptIn?: boolean; smsOptInAt?: Date; smsOptInSource?: string; smsOptOutAt?: Date } = {}
+    let smsEvent: 'OPT_IN' | 'OPT_OUT' | null = null
+    if (wantsSms && !before.smsOptIn) {
+      if (before.smsOptOutAt) {
+        return NextResponse.json(
+          { error: 'This contact opted out of texts. They have to text GRAIN or START to (501) 961-4407 to re-join.' },
+          { status: 400 },
+        )
+      }
+      smsData = { smsOptIn: true, smsOptInAt: new Date(), smsOptInSource: 'STAFF' }
+      smsEvent = 'OPT_IN'
+    } else if (!wantsSms && before.smsOptIn) {
+      smsData = { smsOptIn: false, smsOptOutAt: new Date() }
+      smsEvent = 'OPT_OUT'
+    }
+
     const contact = await prisma.contact.update({
       where: { id },
       data: {
@@ -55,7 +82,7 @@ export async function PUT(
         status,
         ...(contactType ? { contactType } : {}),
         riceList: riceList ?? false, cornList: cornList ?? false, soybeanList: soybeanList ?? false,
-        smsOptIn: smsOptIn ?? false,
+        ...smsData,
         riceRoughExport: riceRoughExport ?? false, riceRoughDomestic: riceRoughDomestic ?? false,
         soybeansDomestic: soybeansDomestic ?? false, soybeansExport: soybeansExport ?? false,
         cornDomestic: cornDomestic ?? false, cornExport: cornExport ?? false,
@@ -67,6 +94,16 @@ export async function PUT(
         soybeanEstYield: soybeanEstYield ? parseFloat(soybeanEstYield) : null,
       },
     })
+    if (smsEvent && (contact.phone || before.phone)) {
+      const session = await auth()
+      await logSmsEvent({
+        phone: (contact.phone || before.phone)!,
+        action: smsEvent,
+        source: 'STAFF',
+        contactId: id,
+        body: `Changed by ${session?.user?.name ?? 'staff'} in the CRM`,
+      })
+    }
     return NextResponse.json(contact)
   } catch (err) {
     console.error(err)

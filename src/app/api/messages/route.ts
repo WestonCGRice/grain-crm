@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/prisma'
-import { sendSms } from '@/lib/twilio'
+import { normalizePhone, sendSms } from '@/lib/twilio'
 
 async function requireAuth() {
   const session = await auth()
@@ -31,28 +31,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Commodity and message are required' }, { status: 400 })
     }
 
+    // ALL = every subscriber, including farmers who joined by texting GRAIN
+    // or through the website and aren't on a commodity list yet
+    const isAll = commodity === 'ALL'
     const listFlag = COMMODITY_FLAG[commodity]
-    if (!listFlag) {
+    if (!isAll && !listFlag) {
       return NextResponse.json({ error: 'Invalid commodity' }, { status: 400 })
     }
 
-    // Find opted-in contacts on the selected list with a phone number
     const contacts = await prisma.contact.findMany({
-      where: {
-        contactType: 'ORIGINATION',
-        [listFlag]: true,
-        smsOptIn: true,
-        phone: { not: null },
-      },
+      where: isAll
+        ? { smsOptIn: true, phone: { not: null } }
+        : { contactType: 'ORIGINATION', [listFlag]: true, smsOptIn: true, phone: { not: null } },
       select: { id: true, phone: true },
     })
 
-    // Send SMS to each (errors are non-fatal)
+    // Send SMS to each phone once (errors are non-fatal)
+    const seen = new Set<string>()
     let sent = 0
     for (const contact of contacts) {
-      if (!contact.phone) continue
+      const phone = contact.phone ? normalizePhone(contact.phone) : null
+      if (!phone || seen.has(phone)) continue
+      seen.add(phone)
       try {
-        await sendSms(contact.phone, messageText.trim())
+        await sendSms(phone, messageText.trim())
         sent++
       } catch (err) {
         console.error(`[twilio] Failed to send to contact ${contact.id}:`, err)

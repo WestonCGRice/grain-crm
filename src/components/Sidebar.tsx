@@ -6,7 +6,7 @@ import { useSession } from 'next-auth/react'
 import {
   Users, BarChart3, Home, LogOut, ShoppingCart,
   List, Target, CheckCircle, TrendingUp,
-  Trash2, Settings, ChevronRight,
+  Trash2, Settings, ChevronRight, MessageSquare,
 } from 'lucide-react'
 import { signOut } from 'next-auth/react'
 
@@ -80,6 +80,7 @@ export default function Sidebar() {
         {/* Origination Commodity Lists */}
         <SectionLabel>Origination Commodity Lists</SectionLabel>
         <NavLink item={{ href: '/commodity-list', label: 'Origination Commodity Lists', icon: <List size={15} />, matchPrefix: '/commodity-list' }} />
+        <NavLink item={{ href: '/sms-subscribers', label: 'Text Subscribers', icon: <MessageSquare size={15} />, matchPrefix: '/sms-subscribers' }} />
 
         {/* Sales Commodity Lists */}
         <SectionLabel>Sales Commodity Lists</SectionLabel>
